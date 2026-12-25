@@ -115,6 +115,12 @@ pub struct LinkedFile {
     pub vendor: FileVendor,
 }
 
+/// How long to wait for the Brain to save an uploaded file.
+///
+/// VEXos doesn't reply until the whole file has been written to flash. This usually takes a few
+/// seconds, but it can take over 10 seconds if VEXos has to free up space first.
+const FILE_SAVE_TIMEOUT: Duration = Duration::from_secs(30);
+
 pub async fn upload_file<C: Connection + ?Sized>(
     connection: &mut C,
     file_name: FixedString<23>,
@@ -204,13 +210,16 @@ pub async fn upload_file<C: Connection + ?Sized>(
         }
     }
 
+    // This isn't retried because VEXos ends the transfer the first time it gets this packet, even if
+    // its reply is late. It would reject a second one with `NackUninitializedTransfer`, making a
+    // successful upload look like it failed.
     _ = connection
         .handshake(
             FileTransferExitPacket {
                 action: after_upload,
             },
-            Duration::from_millis(1000),
-            5,
+            FILE_SAVE_TIMEOUT,
+            0,
         )
         .await??;
 
