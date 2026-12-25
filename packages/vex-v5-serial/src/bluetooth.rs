@@ -247,6 +247,11 @@ impl Connection for BluetoothConnection {
     }
 
     async fn send(&mut self, packet: impl Encode) -> Result<(), BluetoothError> {
+        // Ignore any replies from previous commands. This previously caused issues if when a
+        // different program opened the serial port, sent a command, and then closed it before the
+        // brain sent an ACK.
+        self.incoming_packets.clear();
+
         if !self.is_paired().await? {
             return Err(BluetoothError::PairingRequired);
         }

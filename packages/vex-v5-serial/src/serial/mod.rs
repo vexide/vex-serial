@@ -452,6 +452,11 @@ impl Connection for SerialConnection {
     }
 
     async fn send(&mut self, packet: impl Encode) -> Result<(), SerialError> {
+        // Ignore any replies from previous commands. This previously caused issues if when a
+        // different program opened the serial port, sent a command, and then closed it before the
+        // brain sent an ACK.
+        self.incoming_packets.clear();
+
         // Encode the packet
         let mut encoded = vec![0; packet.size()];
         packet.encode(&mut encoded);

@@ -89,6 +89,8 @@ pub trait Connection {
     fn connection_type(&self) -> ConnectionType;
 
     /// Sends a packet.
+    ///
+    /// This discards any replies that were received but not returned by [`recv`](Self::recv) yet.
     fn send(&mut self, packet: impl CdcCommand) -> impl Future<Output = Result<(), Self::Error>>;
 
     /// Receives a packet.
